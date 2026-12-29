@@ -1,0 +1,9 @@
+{
+  "name": "jacaranda",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Todo pasa abajo del jacarandá: sitio con recorrido por scroll",
+  "scripts": {
+    "dev": "npx serve public -l 3000"
+  }
+}
