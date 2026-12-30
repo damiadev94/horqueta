@@ -201,19 +201,13 @@ void main(){ vec2 u=uv; if(viento>0.){ float f=smoothstep(ancla.z,ancla.w,distan
     const FI = programa(
       `in vec2 q; out vec2 uv; void main(){ uv=q; gl_Position=vec4(q*2.-1.,0.,1.); }`,
       `
-in vec2 uv; out vec4 sal; uniform sampler2D t; uniform vec2 pant; uniform vec4 sol,vid[3]; uniform vec3 vf[3],rayo; uniform vec4 ve4[3]; uniform float T,brillo,vin,dpr; 
+in vec2 uv; out vec4 sal; uniform sampler2D t; uniform vec2 pant; uniform vec4 sol; uniform vec3 rayo; uniform vec2 velo; uniform float T,brillo,vin,dpr; 
 float rnd(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
-float caja(vec2 p,vec2 b,vec4 e){ vec2 l=p.x>0.?e.xy:e.zw; float r=p.y>0.?l.x:l.y; vec2 q=abs(p)-b+r; return length(max(q,0.))+min(max(q.x,q.y),0.)-r; }
 vec3 esc(vec2 u,float l){ return textureLod(t,clamp(u,.001,.999),l).rgb; }
-vec3 borrosa(vec2 u,float r){ vec3 c=vec3(0.); for(int i=0;i<10;i++){ float a=float(i)*2.39996,d=sqrt((float(i)+.5)/10.)*r; c+=esc(u+vec2(cos(a),sin(a))*d/pant,2.2); } return c/10.; }
+vec3 borrosa(vec2 u,float r){ vec3 c=vec3(0.); float g=rnd(gl_FragCoord.xy)*.5; for(int i=0;i<12;i++){ float a=float(i)*2.39996+g,d=sqrt((float(i)+.5)/12.)*r; c+=esc(u+vec2(cos(a),sin(a))*d/pant,min(4.,log2(1.+r*.35))); } return c/12.; }
+// velo: hacia abajo la escena se desenfoca y se oscurece de a poco; el texto se apoya ahí, sin cajas
 void main(){ vec2 P=uv*pant; vec3 c=esc(uv,0.); float cubre=0.;
-  for(int i=0;i<3;i++){ float f=vf[i].y; if(f<=.004)continue; vec2 m=vid[i].xy,b=vid[i].zw; vec4 R=ve4[i]; float d=caja(P-m,b,R);
-    float som=smoothstep(34.*dpr,0.,caja(P-m+vec2(0.,10.*dpr),b,R)); c*=1.-som*.32*f*step(0.,d);
-    if(d<1.5){ float ancho=min(b.y*.85,24.*dpr), k=pow(1.-clamp(-d/ancho,0.,1.),2.); vec2 e=vec2(1.,0.); vec2 n=normalize(vec2(caja(P-m+e,b,R)-caja(P-m-e,b,R),caja(P-m+e.yx,b,R)-caja(P-m-e.yx,b,R))+1e-5);
-      vec2 o=-n*k*ancho*1.25/pant, z=(P-m)*-.035/pant; float bl=mix(11.,3.,k)*dpr; vec3 v=vec3(borrosa(uv+o*1.10+z,bl).r,borrosa(uv+o+z,bl).g,borrosa(uv+o*.88+z,bl).b);
-      float L=dot(v,vec3(.3,.59,.11)); vec3 w=max(mix(vec3(L),v,1.3),0.); v=mix(v,w/(1.+w*1.15)*.65+vec3(.05,.03,.13),.95-.4*k); v=mix(v,vec3(1.,.74,.32),vf[i].z*(1.18-.2*k));
-      float luzb=dot(n,normalize(vec2(-.5,.85))); float filo=smoothstep(1.4,0.,abs(d+1.4*dpr)/dpr); v+=filo*(.16+.62*pow(max(luzb,0.),1.6)+.24*pow(max(-luzb,0.),3.)); v+=k*.13*max(luzb,0.); v+=.045*smoothstep(-.2,1.,(P.y-m.y)/b.y);
-      c=mix(c,v,f*smoothstep(1.,-1.,d)); cubre=max(cubre,f*smoothstep(1.,-1.,d)); } }
+  float m=velo.y*(1.-smoothstep(velo.x*.25,velo.x,uv.y)); if(m>.004){ c=borrosa(uv,m*22.*dpr); float L=dot(c,vec3(.3,.59,.11)); vec3 w=c/(1.+c*1.5)*.6+vec3(.04,.012,.105); c=mix(c,w,m); cubre=m; }
   vec3 h=max(esc(uv,4.)-.74,0.)*.9+max(esc(uv,5.5)-.68,0.)*.7; c+=h*brillo*(1.-cubre*.7);
   if(sol.z>.003){ vec2 dl=(sol.xy-uv)*.055; vec2 u=uv; float a=0.,w=1.; float j=rnd(P)*.9; u+=dl*j; for(int i=0;i<14;i++){ u+=dl; vec3 q=esc(u,3.5); a+=max(dot(q,vec3(.45,.42,.13))-.60,0.)*w; w*=.93; } c+=rayo*a*.2*sol.z*(1.-cubre*.8); float di=length((uv-sol.xy)*vec2(pant.x/pant.y,1.)); c+=rayo*(.30*exp(-di*di*7.)+.13*exp(-di*2.2))*sol.z*(1.-cubre*.7); }
   float ve=length((uv-.5)*vec2(1.05,1.)); c*=1.-vin*smoothstep(.38,.92,ve)*(1.-cubre*.6); c+=(rnd(P+fract(T)*61.)-.5)*.022; sal=vec4(c,1.); }`,
@@ -298,6 +292,15 @@ void main(){ vec2 P=uv*pant; vec3 c=esc(uv,0.); float cubre=0.;
       x.fillRect(0, 0, 256, 256);
       return textura(c);
     };
+    const ave = () => {
+      const c = document.createElement('canvas');
+      c.width = 128;
+      c.height = 64;
+      const x = c.getContext('2d');
+      x.fillStyle = '#3a2468';
+      x.fill(new Path2D('M4 8C26 4 48 18 64 44C80 18 102 4 124 8C102 14 84 34 68 60L64 62L60 60C44 34 26 14 4 8Z'));
+      return textura(c);
+    };
     // la flor: una textura viva que se redibuja al girar, y siete poses fijas para los pétalos que vuelan
     const FLOR = crearFlor(gl),
       guia = FLOR.destino(CHICO ? 384 : 640);
@@ -359,6 +362,7 @@ void main(){ vec2 P=uv*pant; vec3 c=esc(uv,0.); float cubre=0.;
       dpr = 1,
       fbo,
       fTex;
+    const SOLM = 0.62;
     const COLGADA = { x: -1.86, y: -1.12, z: 8.65 };
     const FORMA = {
       arbol: 1.917,
@@ -388,6 +392,7 @@ void main(){ vec2 P=uv*pant; vec3 c=esc(uv,0.); float cubre=0.;
       CAPAS = [];
       const pon = (t, x, y, z, w, o = {}) => CAPAS.push({ t, x, y, z, w, h: w / (FORMA[t] || TX[t].w / TX[t].h), a: -1, b: 99, ...o });
       TX.sol ??= disco();
+      TX.ave ??= ave();
       if (TX.tv !== v) {
         TX.tv = v;
         TX.jac = titulo('jacaranda', CHICO ? 1500 : 2600, 'jacaranda', ['Todo pasa abajo del', v ? 0.064 : 0.044, 0.082, v ? 0.92 : 0.86]);
@@ -399,10 +404,13 @@ void main(){ vec2 P=uv*pant; vec3 c=esc(uv,0.); float cubre=0.;
       // 1 · amanecer
       const u = { b: 4.3 };
       pon('cielo', 0, 5, 60, 118 * e, { ...u, sigue: 0.6 });
-      pon('lejos', 0, -2.75, 30, 58 * e, { ...u, bruma: [0.86, 0.79, 0.9, 0.4] });
-      pon('arbol', -11.5, -0.6, 24, 15, { ...u, viento: 0.6, bruma: [0.85, 0.78, 0.92, 0.5] });
-      pon('arbol', 12.6, -0.9, 21, 13, { ...u, viento: 0.6, espejo: 1, bruma: [0.85, 0.78, 0.92, 0.4] });
-      pon('pradera', 0, -5, 14, 31 * e, { ...u, bruma: [0.9, 0.8, 0.88, 0.1] });
+      pon('sol', v ? -1.6 : -3.4, -0.4, 40, 15, { ...u, amanece: 1 });
+      pon('lejos', 0, -2.75, 30, 58 * e, { ...u, bruma: [0.95, 0.74, 0.7, 0.34] });
+      pon('arbol', -11.5, -0.6, 24, 15, { ...u, viento: 0.6, bruma: [0.9, 0.7, 0.76, 0.46] });
+      pon('arbol', 12.6, -0.9, 21, 13, { ...u, viento: 0.6, espejo: 1, bruma: [0.82, 0.7, 0.88, 0.36] });
+      pon('pradera', 0, -5, 14, 31 * e, { ...u, bruma: [0.98, 0.76, 0.62, 0.16], filo: [0, 0, 0.05, 0] });
+      // sombra larga: el sol sale atrás del árbol y la tira hacia nosotros
+      pon('arbol', 0.35, -4.16, 9.98, 10.4, { ...u, h: 2.7, luz: 0, invertido: 1, alfa: 0.34, suave: 1, bruma: [0.2, 0.09, 0.34, 1] });
       pon('jac', v ? -0.12 : -0.2, v ? 3.1 : 2.95, 17, v ? 5.7 : Math.min(19.4, 17 * 0.8 * asp * 0.8), { ...u, esT: 1 });
       pon('arbol', 0.15, -2.98, 10.02, 8.2, { ...u, h: 0.62, luz: 0, sombraPiso: 1, alfa: 0.38 });
       pon('arbol', 0, -0.7, 10, 8.82, { ...u, viento: 1 });
@@ -479,7 +487,14 @@ void main(){ vec2 P=uv*pant; vec3 c=esc(uv,0.); float cubre=0.;
       const t = { a: 9.7, b: 12.9 };
       pon('tarde-cielo', X3, Y4 + 3.4, 62, 104 * e, { ...t, sigue4: 1 });
       pon('sol', X3 - (v ? 3 : 17), Y4 + 2.5, 58, 13, { ...t, sol: 1 });
-      pon('ata', X3 + 1.2 * lim((asp - 0.9) / 0.7), Y4 + (v ? 4 : 4.45), 23.2, v ? 5.1 : Math.min(13.4, (13.4 * asp) / 1.4), t);
+      pon(
+        'ata',
+        X3 + 1.2 * lim((asp - 0.9) / 0.7),
+        Y4 + (v ? 4 : 4.45 + 4.6 * (e - 1)),
+        23.2,
+        v ? 5.1 : Math.min(13.4, (13.4 * asp) / 1.4) / e,
+        t,
+      );
       pon('tarde-parque', X3, Y4 - 1.95, 22, 24.6 * e, { ...t, bruma: [0.95, 0.6, 0.45, 0.1] });
       pon('copa', X3, Y4 - 1.55, 11.6, 8.8 * e, { ...t, filo: [0, 0, 0, 0.3], viento: 0.9, ancla: [0.5, 1.1, 0.1, 1.2] });
       pon('rama', X3 + (v ? 0.55 : 1.5 * e), Y4 + (v ? 0.8 : 0.62), 8.75, v ? 1.3 : 1.5, {
@@ -554,7 +569,8 @@ void main(){ vec2 P=uv*pant; vec3 c=esc(uv,0.); float cubre=0.;
       my = 0,
       tx = 0,
       ty = 0,
-      solP = [0, 0];
+      solP = [0, 0],
+      solM = [0, 0];
     const U = PL.u;
     function plano(c, cx, cy, d, r, o, osc = 0) {
       const t = TX[c.t];
@@ -580,7 +596,7 @@ void main(){ vec2 P=uv*pant; vec3 c=esc(uv,0.); float cubre=0.;
       gl.uniform2f(U.px, 1 / w, 1 / h);
       gl.uniform2f(U.tex, t.w, t.h);
       gl.uniform1f(U.r, r);
-      gl.uniform1f(U.inv, t.invertida || 0);
+      gl.uniform1f(U.inv, t.invertida || c.invertido || 0);
       gl.uniform1f(U.viento, QUIETO ? 0 : (c.viento || 0) * viento);
       gl.uniform1f(U.alfa, o);
       gl.uniform1f(U.luz, c.luz ?? 1);
@@ -591,7 +607,31 @@ void main(){ vec2 P=uv*pant; vec3 c=esc(uv,0.); float cubre=0.;
       gl.uniform4f(U.ancla, ...(c.ancla || [0.515, 0.66, 0.06, 0.95]));
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     }
-    function laFlor(s, T, cx, cy, cz) {
+    // al abrir se desprende de la copa y queda flotando cerca; al bajar va siempre un paso adelante de la cámara
+    const CERCA = () =>
+      alto5
+        ? { x: mez(0.14, 0.3, lim((asp - 0.5) / 0.6)), y: vertical ? -0.19 : -0.13, w: vertical ? 0.36 : 0.44 }
+        : { x: Math.min(0.92, 0.43 * asp), y: -0.25, w: 0.56 };
+    function flota(A, s, T, cx, cy, cz, e) {
+      const c = CERCA(),
+        k = tramo(s, 0.7, 2.15),
+        m = QUIETO ? 0 : 1,
+        N = { x: cx + c.x + Math.sin(T * 0.6) * 0.025 * m, y: cy + c.y + Math.sin(T * 0.85) * 0.03 * m, z: cz + 2.05 },
+        O = { x: 1.3, y: 1.15, z: 9.7 },
+        v = (q) => mez(mez(O[q], N[q], q === 'z' ? 1 - (1 - e) ** 2.2 : e), A[q], k),
+        g = [0.95 + Math.sin(T * 0.5) * 0.12 * m, 0.3 + my * 0.5 + Math.sin(T * 0.37) * 0.14 * m, 2.35 + mx * 0.7];
+      return {
+        x: v('x') + Math.sin(e * 5) * (1 - e) * 0.9,
+        y: v('y'),
+        z: v('z'),
+        w: mez(mez(0.16, c.w, e), A.w * 0.7, k),
+        g: g.map((q, i) => mez(q - (1 - e) * [2, 5, 1.5][i], A.g[i], k)),
+        posada: 0,
+        cae: 1,
+      };
+    }
+    function laFlor(s, T, cx, cy, cz, llegada) {
+      if (s < 2.15) return flota(META[0], s, T, cx, cy, cz, llegada);
       // posición, tamaño y giro de la flor guía
       let i = VUELO.findIndex((v) => s < v[1]);
       if (i < 0) return { ...META[3], posada: 1 };
@@ -627,7 +667,8 @@ void main(){ vec2 P=uv*pant; vec3 c=esc(uv,0.); float cubre=0.;
       };
     }
     let ultG = '';
-    function pintar(s, T, entrada) {
+    let CUE = [0, 0, 0];
+    function pintar(s, T, entrada, llegada = 1) {
       const dz = (vertical ? tramo(s, 4.4, 5.4) * 2.3 * (1 - tramo(s, 9.2, 10.2)) : 0) + (alto5 ? tramo(s, 12.2, 13.2) * 1.6 : 0),
         cz = CAM.z(s) - dz,
         cy = CAM.y(s) + my * 0.07;
@@ -635,14 +676,14 @@ void main(){ vec2 P=uv*pant; vec3 c=esc(uv,0.); float cubre=0.;
       if (alto5) cx -= tramo(s, 14.3, 15.6) * 0.9;
       const foco = mez(1.9, CAM.foco(s) + dz * (Math.abs(CAM.foco(s) - 2.1) < 0.5 ? 0 : 1), entrada),
         osc1 = tramo(s, 1.9, 2.6) * 0.8 * (1 - tramo(s, 3.3, 3.8));
-      const f = laFlor(s, T, cx, cy, cz),
+      const f = laFlor(s, T, cx, cy, cz, llegada),
         noche = tramo(s, 11.6, 12.6),
         tarde = tramo(s, 9.4, 10.4) * (1 - noche),
         M = FLOR.LUZ,
         luz = {};
       for (const k in M.dia) luz[k] = M.dia[k].map((q, i) => mez(mez(q, M.tarde[k][i], tarde), M.noche[k][i], noche));
       const cl = f.g.map((q) => q.toFixed(3)) + tarde.toFixed(2) + noche.toFixed(2);
-      if (s > 1 && cl !== ultG) {
+      if (cl !== ultG) {
         ultG = cl;
         FLOR.pintar(guia, FLOR.giro(...f.g), { luz, esc: 1.02, abre: 1 });
       }
@@ -696,7 +737,13 @@ void main(){ vec2 P=uv*pant; vec3 c=esc(uv,0.); float cubre=0.;
           r += v * H * 0.01;
         }
         if (c.esB) q = { ...c, y: c.y - tramo(s, 14.3, 15.5) * 7 };
-        if (c.sombraPiso) r = H * 0.012 + r;
+        if (c.sombraPiso || c.suave) r = H * (c.suave ? 0.006 : 0.012) + r;
+        if (c.amanece) {
+          q = { ...c, y: c.y - (1 - llegada) * 3.2 };
+          o *= 0.9;
+          const k = 1 / (0.8 * d);
+          solM = [0.5 + ((q.x - cx) * k) / asp, 0.5 + (q.y - cy) * k];
+        }
         cola.push([d, () => plano(q, cx, cy, d, r, o * lim((d - 0.12) / 0.45), c.b === 4.3 && d > 2.4 ? osc1 : c.oscurece || 0)]);
       }
       for (const p of PET) {
@@ -726,7 +773,32 @@ void main(){ vec2 P=uv*pant; vec3 c=esc(uv,0.); float cubre=0.;
             ),
         ]);
       }
-      if (s > 1.1) {
+      if (s < 2 && !QUIETO)
+        for (let i = 0; i < 6; i++) {
+          const d = 24 + i * 1.3,
+            fr = (T * 0.022 + 0.25 + i * 0.022 + (i % 2) * 0.014) % 1,
+            u = fr * 0.62 - 0.06,
+            al = 0.55 + 0.45 * Math.sin(T * (6 + (i % 3)) + i * 2);
+          cola.push([
+            d,
+            () =>
+              plano(
+                {
+                  t: 'ave',
+                  x: cx + u * asp * 0.8 * d,
+                  y: 7.7 + i * 0.3 * (i % 2 ? 1 : -1) + Math.sin(T * 0.4 + i) * 0.3,
+                  w: 0.8,
+                  h: 0.14 + 0.36 * al,
+                },
+                cx,
+                cy,
+                d,
+                1,
+                llegada * 0.75 * lim(fr * 7) * lim((1 - fr) * 7),
+              ),
+          ]);
+        }
+      {
         const fd = f.z - cz,
           P = { t: 'guia', x: f.x, y: f.y, w: f.w * 1.35, h: f.w * 1.35 },
           sm = lim(((f.posada || 0) - 0.4) / 0.6);
@@ -745,11 +817,13 @@ void main(){ vec2 P=uv*pant; vec3 c=esc(uv,0.); float cubre=0.;
           ]);
           cola.push([fd + 0.002, () => plano({ ...P, luz: 0, x: f.x + 0.02, y: f.y - 0.025 }, cx, cy, fd, H * 0.0025, sm * 0.5)]);
         }
-        cola.push([fd, () => plano(P, cx, cy, fd, f.posada > 0.9 ? radio(fd) : Math.min(radio(fd), H * 0.004), tramo(s, 1.1, 1.7))]);
+        cola.push([fd, () => plano(P, cx, cy, fd, f.posada > 0.9 ? radio(fd) : Math.min(radio(fd), H * 0.0012), 1)]);
+        const k = H / (0.8 * fd) / dpr;
+        CUE = [W / dpr / 2 + (f.x - cx) * k, H / dpr / 2 - (f.y - cy) * k, f.w * k];
       }
       cola.sort((a, b) => b[0] - a[0]);
       for (const c of cola) c[1]();
-      // pasada final: resplandor, rayos, vidrio, viñeta y grano
+      // pasada final: resplandor, rayos, velo, viñeta y grano
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.viewport(0, 0, W, H);
       gl.bindTexture(gl.TEXTURE_2D, fTex);
@@ -762,59 +836,49 @@ void main(){ vec2 P=uv*pant; vec3 c=esc(uv,0.); float cubre=0.;
       gl.uniform1f(Z.brillo, mez(0.38, 0.6, tarde) + noche * 0.7);
       gl.uniform1f(Z.vin, mez(0.26, 0.5, noche));
       const man = 1 - tramo(s, 2.6, 3.4);
-      gl.uniform4f(Z.sol, ...(tarde > 0.01 ? solP : [0.1, 1.02]), tarde > 0.01 ? tarde * 0.95 : man * 0.16, 0);
-      gl.uniform3f(Z.rayo, ...(tarde > 0.01 ? [1, 0.56, 0.26] : [1, 0.86, 0.78]));
-      const vr = vidrios();
-      gl.uniform4fv(Z['vid[0]'], vr[0]);
-      gl.uniform3fv(Z['vf[0]'], vr[1]);
-      gl.uniform4fv(Z['ve4[0]'], vr[2]);
+      gl.uniform4f(Z.sol, ...(tarde > 0.01 ? solP : solM), tarde > 0.01 ? tarde * 0.95 : man * SOLM * llegada, 0);
+      gl.uniform3f(Z.rayo, ...(tarde > 0.01 ? [1, 0.56, 0.26] : [1, 0.62, 0.36]));
+      gl.uniform2f(Z.velo, ...velo);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     }
 
-    /* ---------- Vidrio: cada elemento [data-vidrio] es una lente sobre la escena ---------- */
-    const VID = $$('[data-vidrio]'),
-      escena = $('#escena');
-    function vidrios() {
-      const a = new Float32Array(12),
-        b = new Float32Array(9),
-        c = new Float32Array(12),
-        E = escena.getBoundingClientRect();
-      let k = 0;
-      for (const n of VID) {
-        const o = +(n.style.opacity || getComputedStyle(n).opacity);
-        if (k > 2 || o < 0.01 || n.style.visibility === 'hidden') continue;
-        const r = n.getBoundingClientRect();
-        if (r.width < 4 || r.bottom < E.top) continue;
-        const e = dpr;
-        a.set([(r.left + r.width / 2 - E.left) * e, H - (r.top + r.height / 2 - E.top) * e, (r.width / 2) * e, (r.height / 2) * e], k * 4);
-        const cs = getComputedStyle(n),
-          rad = (k) => Math.min(parseFloat(cs[k]) || 0, r.height / 2) * e;
-        c.set(
-          [rad('borderTopRightRadius'), rad('borderBottomRightRadius'), rad('borderTopLeftRadius'), rad('borderBottomLeftRadius')],
-          k * 4,
-        );
-        b.set([0, o, +n.dataset.vidrio || 0], k * 3);
-        k++;
-      }
-      return [a, b, c];
-    }
+    const escena = $('#escena');
+    let velo = [0.2, 1]; // alto (fracción de la pantalla) y fuerza
 
     /* ---------- Palabras ---------- */
     const v1 = $('#v1'),
       letras = $$('#v1 [data-letra]'),
-      LEY = $$('.leyenda').map((n) => [n, ...n.dataset.s.split(',').map(Number)]),
+      LEY = $$('.leyenda').map((n) => {
+        const P = [];
+        for (const q of n.querySelectorAll('h2,p')) {
+          const t = [...q.childNodes].find((k) => k.nodeType === 3 && k.data.trim());
+          t.replaceWith(
+            ...t.data
+              .trim()
+              .split(/\s+/)
+              .flatMap((w) => {
+                const b = document.createElement('span');
+                b.textContent = w;
+                P.push(b);
+                return [b, ' '];
+              }),
+          );
+        }
+        return [n, P, ...n.dataset.s.split(',').map(Number)];
+      }),
       pista = $('#pista'),
       reloj = $('#reloj'),
       puntos = $$('#paradas button'),
-      cta = $('#cta');
+      nav = $('.hora'),
+      ahora = $('#ahora');
     let dicho = '',
       actual = -1;
     // en qué parte del riel va la hora: quieta dentro de cada escena, viaja en las transiciones
     const RIEL = curva([0, 0], [2.4, 0], [5.3, 1], [6.6, 1], [7.8, 2], [8.9, 2], [10.6, 3], [11.8, 3], [13.2, 4], [FIN, 4]);
     function hablar(s) {
       const tapa = 1 - lim(((scrollY - toma.offsetTop) / escena.offsetHeight - FIN) / 0.45);
-      $('.hora').style.opacity = tapa;
-      $('.hora').style.visibility = tapa > 0.01 ? 'visible' : 'hidden';
+      nav.style.opacity = tapa;
+      nav.style.visibility = tapa > 0.01 ? 'visible' : 'hidden';
       const ve = s > 2.15 && s < 3.4;
       v1.style.visibility = ve ? 'visible' : 'hidden';
       if (ve)
@@ -825,19 +889,21 @@ void main(){ vec2 P=uv*pant; vec3 c=esc(uv,0.); float cubre=0.;
           g.style.transform = `translateY(${((1 - k) ** 3 - o * o) * 112}%)`;
           n.style.setProperty('--flor', ese(lim((s - 2.3 - i * 0.06) / 0.36)));
         });
-      for (const [n, a, b, c, d] of LEY) {
-        const o = ventana(s, a, b, c, d);
+      let hay = 0;
+      for (const [n, P, a, b, c, d] of LEY) {
+        const o = 1 - tramo(s, c, d),
+          k = lim((s - a) / (b + 0.12 - a)) * (P.length + 5);
+        const ve = s > a && o > 0.01;
+        n.style.visibility = ve ? 'visible' : 'hidden';
+        if (!ve) continue;
         n.style.opacity = o;
-        n.style.visibility = o > 0.01 ? 'visible' : 'hidden';
-        const en = (1 - tramo(s, a, b)) ** 2,
-          sa = tramo(s, c, d) ** 2;
-        n.style.transform = `translateY(${en * 44 - sa * 34}px) scale(${1 - 0.07 * en - 0.04 * sa})`;
-        n.style.setProperty('--sube', `${en * 26}px`);
+        n.style.transform = `translateY(${-tramo(s, c, d) * 24}px)`;
+        P.forEach((w, i) => (w.style.opacity = ese(lim((k - i) / 5))));
+        hay = Math.max(hay, ventana(s, a - 0.2, b, c, d));
       }
-      const fin = tramo(s, 15, 15.7) * tapa;
-      cta.style.opacity = fin;
-      cta.style.visibility = fin > 0.01 ? 'visible' : 'hidden';
-      pista.style.opacity = 1 - tramo(s, 0.1, 0.5);
+      const chica = innerWidth <= 760;
+      velo = [mez((chica ? 0.21 : 0.185) - 0.02 * tramo(s, 14.8, 15.6), chica ? 0.62 : 0.48, hay), mez(0.9, 1, hay) * tapa];
+      nav.classList.toggle('fin', s > 15.2);
       const h = HORA(s),
         m = Math.round(h * 12) * 5,
         t = `${String((m / 60) | 0).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
@@ -849,8 +915,20 @@ void main(){ vec2 P=uv*pant; vec3 c=esc(uv,0.); float cubre=0.;
       if (i !== actual) {
         actual = i;
         puntos.forEach((b, k) => b.setAttribute('aria-current', k === i));
+        ahora.textContent = PARADAS[i][1];
       }
       self.marcarHora?.(RIEL(s));
+    }
+
+    // la invitación vive al lado de la flor y se mueve con ella
+    function ubicar(o) {
+      const v = o * (1 - tramo(s, 0.08, 0.45));
+      pista.style.opacity = v;
+      pista.style.visibility = v > 0.01 ? 'visible' : 'hidden';
+      if (v > 0.01)
+        pista.style.transform = alto5
+          ? `translate(${CUE[0]}px, ${CUE[1] + CUE[2] * 0.6}px) translate(-50%, 0)`
+          : `translate(${CUE[0] + CUE[2] * 0.5}px, ${CUE[1] + CUE[2] * 0.12}px)`;
     }
 
     /* ---------- Scroll ---------- */
@@ -916,7 +994,8 @@ void main(){ vec2 P=uv*pant; vec3 c=esc(uv,0.); float cubre=0.;
       mx = mez(mx, tx, 0.06);
       my = mez(my, ty, 0.06);
       hablar(s);
-      pintar(s, ms / 1000, QUIETO ? 1 : ese(lim((ms - t0 - 500) / 2100)));
+      pintar(s, ms / 1000, QUIETO ? 1 : ese(lim((ms - t0 - 300) / 1700)), QUIETO ? 1 : ese(lim((ms - t0 - 900) / 3200)));
+      ubicar(QUIETO ? 1 : lim((ms - t0 - 3300) / 700));
       if (!PRUEBA && ms - t0 > 3500 && dt < 0.1) {
         lento = mez(lento, dt, 0.05);
         if (++n > 50 && lento > 0.0215 && escala > 0.5) {
@@ -973,10 +1052,11 @@ void main(){ vec2 P=uv*pant; vec3 c=esc(uv,0.); float cubre=0.;
         if (PRUEBA) {
           await resto;
           self.__e = {
-            ver: (x, T = 5) => {
+            ver: (x, T = 5, llega = 1) => {
               s = x;
               hablar(x);
-              pintar(x, T, 1);
+              pintar(x, T, 1, llega);
+              ubicar(llega);
               gl.finish();
             },
             video,

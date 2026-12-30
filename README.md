@@ -20,16 +20,16 @@ Hace falta un servidor: abrir `index.html` con doble clic no funciona, porque la
 
 ## Dónde está cada cosa
 
-| Archivo                      | Qué hace                                                 |
-| ---------------------------- | -------------------------------------------------------- |
-| `public/index.html`          | Textos y estructura                                      |
-| `public/css/estilos.css`     | Estilos. Colores y formas en `:root`                     |
-| `public/js/escenario.js`     | Guion, cámara, capas, vidrio y scroll (Lenis)            |
-| `public/js/flor3d.js`        | Modelo y render de la flor                               |
-| `public/js/interfaz.js`      | Menú arrastrable y hoja "Tu plan"                        |
-| `public/js/plan.js`          | Agenda: actividades, choques de horario y copiar         |
-| `public/js/letras.js`        | Títulos, generado por `herramientas/letras.py`           |
-| `public/img`, `public/video` | Imágenes y video. Los archivos `-m` son para celular     |
+| Archivo                      | Qué hace                                             |
+| ---------------------------- | ---------------------------------------------------- |
+| `public/index.html`          | Textos y estructura                                  |
+| `public/css/estilos.css`     | Estilos. Colores y formas en `:root`                 |
+| `public/js/escenario.js`     | Guion, cámara, capas, velo y scroll (Lenis)          |
+| `public/js/flor3d.js`        | Modelo y render de la flor                           |
+| `public/js/interfaz.js`      | Línea de tiempo arrastrable y hoja "Tu plan"         |
+| `public/js/plan.js`          | Agenda: actividades, choques de horario y copiar     |
+| `public/js/letras.js`        | Títulos, generado por `herramientas/letras.py`       |
+| `public/img`, `public/video` | Imágenes y video. Los archivos `-m` son para celular |
 
 ## Ajustes frecuentes
 

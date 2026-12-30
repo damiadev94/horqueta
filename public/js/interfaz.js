@@ -98,20 +98,13 @@
   const riel = $('#riel'),
     marca = $('#marca'),
     btn = $$('#paradas button');
-  marca.innerHTML = btn.map((b) => `<span>${b.textContent}</span>`).join('');
   let agarrada = false,
     geo = [];
-  const medir = () => (geo = btn.map((b) => [b.offsetLeft, b.offsetWidth]));
+  const medir = () => (geo = btn.map((b) => b.offsetLeft));
   const pintar = (f) => {
-    if (!geo.length || !geo[0][1]) medir();
-    const i = Math.min(btn.length - 2, Math.max(0, Math.floor(f))),
-      t = f - i,
-      x = geo[i][0] + (geo[i + 1][0] - geo[i][0]) * t,
-      w = geo[i][1] + (geo[i + 1][1] - geo[i][1]) * lim(t, 0, 1),
-      total = riel.clientWidth;
-    marca.style.setProperty('--l', x + 'px');
-    marca.style.setProperty('--r', total - x - w + 'px');
-    marca.style.setProperty('--c', x + w / 2 + 'px');
+    if (!geo[1]) medir();
+    const i = Math.min(btn.length - 2, Math.max(0, Math.floor(f)));
+    marca.style.setProperty('--c', geo[i] + (geo[i + 1] - geo[i]) * (f - i) + 'px');
   };
   self.marcarHora = (f) => {
     if (!agarrada) pintar(f);
@@ -121,7 +114,7 @@
   let f0 = 0,
     f = 0;
   const aIndice = (x) => {
-    const c = geo.map((g) => g[0] + g[1] / 2);
+    const c = geo;
     let i = 0;
     while (i < c.length - 2 && x > c[i + 1]) i++;
     return i + (x - c[i]) / (c[i + 1] - c[i]);
@@ -141,7 +134,7 @@
       self.escenario?.ver(lim(f, 0, 4));
     },
     suelta(v) {
-      const px = geo[1][0] - geo[0][0],
+      const px = geo[1] - geo[0],
         n = Math.round(lim(f + proyecta(v) / px, 0, 4)),
         r = resorte(f * 100, (x) => pintar(x / 100), { resp: 0.35 });
       r.ir(n * 100, (v / px) * 100);

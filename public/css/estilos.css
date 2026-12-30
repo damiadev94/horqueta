@@ -25,10 +25,7 @@
   --violeta-2: #6a3fd0;
   --linea: rgba(217, 203, 247, 0.28);
   --linea-papel: #d9cdee;
-  --petalo-s: 17px 17px 17px 3px;
-  --petalo-m: 32px 32px 32px 5px;
-  --petalo-l: 44px 44px 44px 6px;
-  --petalo-xl: 64px 64px 64px 8px;
+  --radio: 28px;
 }
 html.lenis,
 html.lenis body {
@@ -101,11 +98,16 @@ svg path {
   transform-box: fill-box;
 }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  .leyenda,
-  .hora,
-  .pista {
+  .hora::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: -14px calc(var(--margen) * -1) -60px;
     background: var(--noche);
-    box-shadow: inset 0 0 0 2px #d9cbf7;
+  }
+  .leyenda {
+    background: var(--noche);
+    box-shadow: 0 0 0 20px var(--noche);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -174,82 +176,71 @@ svg path {
   transform-origin: 50% 50%;
   transform: rotate(calc((1 - var(--flor)) * -200deg)) scale(var(--flor));
 }
+/* Texto suelto sobre la escena: el titular y la frase son un solo párrafo, que aparece palabra por palabra */
 .leyenda {
   position: absolute;
   left: var(--margen);
-  bottom: calc(8vh + 78px);
-  width: min(430px, calc(100% - 2 * var(--margen)));
-  padding: 28px 34px 31px;
-  border-radius: var(--petalo-l);
-  transform-origin: 0 100%;
-  opacity: 0;
+  bottom: calc(max(3.4vh, 24px) + 118px);
+  width: min(21em, calc(100% - 2 * var(--margen)));
+  font-size: clamp(24px, 2.15vw, 38px);
+  line-height: 1.22;
+  letter-spacing: -0.014em;
+  text-wrap: pretty;
   visibility: hidden;
 }
-.leyenda h2 {
-  font-size: clamp(30px, 2.6vw, 38px);
-  letter-spacing: -0.012em;
-  margin-bottom: 10px;
+.leyenda h2,
+.leyenda p {
+  display: inline;
+  font: inherit;
+  font-weight: 700;
+  line-height: inherit;
 }
 .leyenda p {
-  font-size: 1.1875rem;
-  line-height: 1.45;
-  font-weight: 500;
-  letter-spacing: 0.006em;
-  transform: translateY(var(--sube, 0));
+  font-weight: 450;
+  color: #e6dcfa;
 }
 .leyenda.der {
   left: auto;
   right: var(--margen);
-  border-radius: 44px 44px 6px 44px;
-  transform-origin: 100% 100%;
 }
 .pista {
   position: absolute;
-  left: var(--margen);
-  bottom: calc(5vh + 80px);
-  font-weight: 600;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 0 26px 0 22px;
-  height: 54px;
-  border-radius: 27px 27px 27px 5px;
+  left: 0;
+  top: 0;
+  font:
+    800 clamp(24px, 2.1vw, 36px)/1 Sansita,
+    serif;
+  letter-spacing: -0.01em;
+  color: var(--violeta);
+  visibility: hidden;
+  pointer-events: none;
 }
-.pista i {
-  width: 2px;
-  height: 24px;
-  background: currentColor;
-  transform-origin: top;
-  animation: baja 2.4s ease-in-out infinite;
-}
-@keyframes baja {
-  0%,
-  100% {
-    transform: scaleY(0.25);
-  }
-  50% {
-    transform: scaleY(1);
+@media (max-aspect-ratio: 13/10) {
+  .pista {
+    text-align: center;
   }
 }
-/* Hora: riel de vidrio. La marca es una copa del menú en crema, recortada con forma de pétalo; así el texto siempre contrasta */
+/* La hora: una línea de tiempo de lado a lado. Se toca, se arrastra y termina en el plan */
 .hora {
   position: absolute;
-  left: 50%;
-  bottom: max(3.4vh, 20px);
-  transform: translateX(-50%);
-  display: flex;
+  left: var(--margen);
+  right: var(--margen);
+  bottom: max(3.4vh, 24px);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  padding: 6px 7px 6px 26px;
-  border-radius: 32px;
-  white-space: nowrap;
+  gap: clamp(22px, 3vw, 52px);
 }
 .hora output {
   font:
-    800 26px/1 Sansita,
+    800 clamp(40px, 3.6vw, 60px)/1 Sansita,
     serif;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.025em;
   font-variant-numeric: tabular-nums;
-  min-width: 84px;
+  min-width: 2.55em;
+}
+#ahora {
+  display: none;
 }
 #riel {
   position: relative;
@@ -258,12 +249,9 @@ svg path {
   user-select: none;
   -webkit-user-select: none;
 }
-#riel.agarrada {
-  cursor: grabbing;
-}
+#riel.agarrada,
 #riel.agarrada button {
-  cursor: inherit;
-  background: none;
+  cursor: grabbing;
 }
 .hora ol {
   display: flex;
@@ -271,80 +259,114 @@ svg path {
   margin: 0;
   padding: 0;
 }
-.hora button,
-#marca span {
-  height: 46px;
-  padding: 0 17px;
-  display: flex;
-  align-items: center;
-  font-size: 1rem;
-  font-weight: 600;
-  letter-spacing: 0.008em;
+.hora li {
+  flex: 1;
+}
+.hora li:last-child {
+  flex: none;
 }
 .hora button {
+  position: relative;
+  display: block;
+  height: 60px;
+  padding: 26px 14px 0 0;
   background: none;
   border: 0;
-  border-radius: 23px;
+  font-size: 1.0625rem;
+  line-height: 1.5;
+  font-weight: 500;
+  color: #e6dcfa;
+  text-align: left;
+  transition: color 0.3s;
+}
+.hora button::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 7px;
+  width: 2px;
+  height: 11px;
+  background: currentColor;
+}
+.hora button:hover,
+.hora button[aria-current='true'] {
   color: #fff;
-  transition: background 0.2s;
 }
-.hora button:hover {
-  background: rgba(255, 255, 255, 0.12);
-}
-.hora button:active {
-  background: rgba(255, 255, 255, 0.24);
-  transition-duration: 0s;
+.hora button[aria-current='true'] {
+  font-weight: 700;
 }
 #marca {
   position: absolute;
-  inset: 0;
-  display: flex;
+  left: 0;
+  right: 0;
+  top: 12px;
+  height: 2px;
+  background: rgba(230, 220, 250, 0.38);
   pointer-events: none;
-  background: var(--papel);
-  color: var(--violeta);
-  --i: 0px;
-  clip-path: inset(var(--i) calc(var(--r, 100%) + var(--i)) var(--i) calc(var(--l, 0px) + var(--i)) round 23px 23px 23px 5px);
-  transition: --i 0.1s;
+}
+#marca::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 100%;
+  width: var(--c, 0);
+  background: #fff;
+}
+#marca::after {
+  content: '';
+  position: absolute;
+  left: var(--c, 0);
+  top: 50%;
+  width: 16px;
+  height: 16px;
+  margin: -8px;
+  border-radius: 50%;
+  background: var(--foco);
+  box-shadow: 0 0 0 5px rgba(255, 198, 92, 0.26);
+  transition: scale 0.25s var(--pronto);
+}
+.agarrada #marca::after {
+  scale: 1.5;
 }
 
-/* Botón: pétalo. Responde al apretar, no al soltar */
+/* Botón: una sola forma, plena y sin efectos. Responde al apretar, no al soltar */
 .boton {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 64px;
-  padding: 0 38px;
+  min-height: 56px;
+  padding: 0 28px;
   border: 0;
-  border-radius: var(--petalo-m);
+  border-radius: 99px;
   background: var(--papel);
   color: var(--violeta);
   font:
-    700 20px/1 Asap,
+    650 18px/1 Asap,
     system-ui,
     sans-serif;
-  letter-spacing: -0.004em;
+  letter-spacing: -0.006em;
+  white-space: nowrap;
   text-decoration: none;
   touch-action: manipulation;
   transition:
-    border-radius 0.5s var(--suave),
-    background 0.25s,
+    background 0.3s,
+    color 0.3s,
+    box-shadow 0.3s,
     scale 0.35s var(--pronto);
 }
 .boton:hover {
-  border-radius: 32px 5px 32px 32px;
   background: var(--foco);
 }
 .boton:active {
   scale: 0.96;
-  transition-duration: 0.5s, 0.05s, 0.1s;
+  transition-duration: 0.05s, 0.05s, 0.05s, 0.1s;
 }
-#cta {
-  position: absolute;
-  right: var(--margen);
-  bottom: calc(8vh + 84px);
-  opacity: 0;
-  visibility: hidden;
-  box-shadow: 0 18px 44px -12px rgba(10, 3, 32, 0.7);
+/* durante el recorrido espera en silencio; al llegar a la noche se enciende */
+.hora:not(.fin) .boton:not(:hover) {
+  background: transparent;
+  color: #fff;
+  box-shadow: inset 0 0 0 1.5px rgba(230, 220, 250, 0.6);
 }
 .sin-escena .recorrido,
 .sin-escena .hora,
@@ -354,6 +376,26 @@ svg path {
 .sin-escena .escena {
   position: relative;
 }
+@media (max-width: 1000px) {
+  .hora {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .hora .boton {
+    position: absolute;
+    right: 0;
+    bottom: 100%;
+    margin-bottom: 14px;
+    transition:
+      opacity 0.4s,
+      translate 0.5s var(--pronto),
+      scale 0.35s var(--pronto);
+  }
+  .hora:not(.fin) .boton {
+    opacity: 0;
+    translate: 0 16px;
+    visibility: hidden;
+  }
+}
 @media (max-width: 760px) {
   #v1 {
     width: min(74vw, 420px);
@@ -361,22 +403,35 @@ svg path {
     right: 16px;
   }
   .hora {
-    left: 16px;
-    right: 16px;
-    transform: none;
-    justify-content: space-between;
-    padding-left: 20px;
-    bottom: 16px;
+    left: 20px;
+    right: 20px;
+    bottom: 14px;
+    grid-template-columns: 1fr auto;
+    align-items: baseline;
+    gap: 6px 12px;
   }
   .hora output {
-    font-size: 1.4375rem;
-    min-width: 66px;
+    font-size: 2.125rem;
+  }
+  #ahora {
+    display: block;
+    font-weight: 600;
+    font-size: 1.0625rem;
+  }
+  #riel {
+    grid-column: 1 / -1;
+  }
+  .hora ol {
+    margin-right: -30px;
   }
   .hora button {
     width: 44px;
+    height: 44px;
     padding: 0;
-    display: grid;
-    place-items: center;
+  }
+  .hora button::before {
+    top: 15px;
+    height: 13px;
   }
   .hora button span {
     position: absolute;
@@ -385,77 +440,33 @@ svg path {
     overflow: hidden;
     clip-path: inset(50%);
   }
-  .hora button::after {
-    content: '';
-    width: 9px;
-    height: 9px;
-    border-radius: 50%;
-    background: #efe6ff;
-  }
   #marca {
-    background: none;
-    clip-path: none;
-    display: block;
+    top: 20px;
+    right: 12px;
   }
-  #marca span {
-    display: none;
-  }
-  #marca::after {
-    content: '';
-    position: absolute;
-    left: var(--c, 22px);
-    top: 50%;
-    width: 20px;
-    height: 20px;
-    margin: -10px;
-    background: var(--foco);
-    border-radius: 50% 50% 50% 0;
-    rotate: -45deg;
-    transition: scale 0.25s var(--pronto);
-  }
-  .agarrada #marca::after {
-    scale: 1.5;
+  .hora .boton {
+    left: 0;
   }
   .leyenda,
   .leyenda.der {
-    left: 16px;
-    right: 16px;
+    left: 20px;
+    right: 20px;
     width: auto;
-    bottom: 88px;
-    padding: 20px 24px 22px;
-    border-radius: 32px 32px 32px 6px;
-  }
-  .leyenda.der {
-    border-radius: 32px 32px 6px 32px;
-  }
-  .leyenda h2 {
-    font-size: 1.75rem;
-    margin-bottom: 7px;
-  }
-  .leyenda p {
-    font-size: 1.0625rem;
-  }
-  .pista {
-    bottom: 96px;
-  }
-  #cta {
-    left: 16px;
-    right: 16px;
-    bottom: 88px;
-    min-height: 62px;
+    bottom: 122px;
+    font-size: 1.4375rem;
   }
 }
 @media (max-height: 520px) {
-  .leyenda h2 {
+  .pista {
     display: none;
   }
   .leyenda {
-    bottom: 84px;
-    padding: 12px 18px;
+    bottom: 100px;
+    font-size: 1.125rem;
   }
 }
 
-/* El plan sube por delante de la milonga, que sigue bailando atrás del vidrio */
+/* El plan sube por delante de la milonga, que sigue bailando atrás */
 #plan {
   position: relative;
   z-index: 2;
@@ -547,16 +558,15 @@ svg path {
   color: var(--lila);
 }
 #lista i {
-  width: 34px;
-  height: 34px;
-  border-radius: 17px 17px 17px 3px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
   display: grid;
   place-items: center;
-  box-shadow: inset 0 0 0 2px #b9a3ec;
+  box-shadow: inset 0 0 0 1.5px #b9a3ec;
   transition:
     background 0.35s,
-    box-shadow 0.35s,
-    border-radius 0.5s var(--suave);
+    box-shadow 0.35s;
 }
 #lista i path {
   stroke: var(--tinta);
@@ -572,7 +582,6 @@ svg path {
 #lista [aria-pressed='true'] i {
   background: var(--foco);
   box-shadow: none;
-  border-radius: 17px 3px 17px 17px;
 }
 #lista [aria-pressed='true'] path {
   stroke-dashoffset: 0;
@@ -581,7 +590,7 @@ svg path {
   position: sticky;
   top: 28px;
   padding: 38px 40px 40px;
-  border-radius: 64px 64px 64px 8px;
+  border-radius: var(--radio);
   background: var(--papel);
   color: #2b1866;
   box-shadow: 0 40px 80px -30px rgba(6, 2, 22, 0.8);
@@ -670,7 +679,6 @@ svg path {
 .hoja .boton:disabled {
   background: #e7dcf5;
   color: #5d4d8c;
-  border-radius: 32px 32px 32px 5px;
   cursor: default;
 }
 footer {
@@ -715,7 +723,7 @@ footer p {
     top: auto;
     bottom: 0;
     padding: 0 24px max(24px, env(safe-area-inset-bottom));
-    border-radius: 34px 34px 0 0;
+    border-radius: var(--radio) var(--radio) 0 0;
     max-height: 86svh;
     overflow: auto;
     overscroll-behavior: contain;
