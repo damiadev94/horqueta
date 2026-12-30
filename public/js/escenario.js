@@ -479,7 +479,7 @@ void main(){ vec2 P=uv*pant; vec3 c=esc(uv,0.); float cubre=0.;
       const t = { a: 9.7, b: 12.9 };
       pon('tarde-cielo', X3, Y4 + 3.4, 62, 104 * e, { ...t, sigue4: 1 });
       pon('sol', X3 - (v ? 3 : 17), Y4 + 2.5, 58, 13, { ...t, sol: 1 });
-      pon('ata', X3 + (v ? 0 : 1.2), Y4 + (v ? 4 : 4.45), 23.2, v ? 5.1 : Math.min(13.4, (13.4 * asp) / 1.4), t);
+      pon('ata', X3 + 1.2 * lim((asp - 0.9) / 0.7), Y4 + (v ? 4 : 4.45), 23.2, v ? 5.1 : Math.min(13.4, (13.4 * asp) / 1.4), t);
       pon('tarde-parque', X3, Y4 - 1.95, 22, 24.6 * e, { ...t, bruma: [0.95, 0.6, 0.45, 0.1] });
       pon('copa', X3, Y4 - 1.55, 11.6, 8.8 * e, { ...t, filo: [0, 0, 0, 0.3], viento: 0.9, ancla: [0.5, 1.1, 0.1, 1.2] });
       pon('rama', X3 + (v ? 0.55 : 1.5 * e), Y4 + (v ? 0.8 : 0.62), 8.75, v ? 1.3 : 1.5, {
@@ -631,7 +631,7 @@ void main(){ vec2 P=uv*pant; vec3 c=esc(uv,0.); float cubre=0.;
       const dz = (vertical ? tramo(s, 4.4, 5.4) * 2.3 * (1 - tramo(s, 9.2, 10.2)) : 0) + (alto5 ? tramo(s, 12.2, 13.2) * 1.6 : 0),
         cz = CAM.z(s) - dz,
         cy = CAM.y(s) + my * 0.07;
-      let cx = CAM.x(s) + mx * 0.12 - (vertical ? 0.52 : 0) * tramo(s, 1.2, 2.3) * (1 - tramo(s, 3, 3.6));
+      let cx = CAM.x(s) + mx * 0.12 - lim((1.25 - asp) / 0.45) * 0.52 * tramo(s, 1.2, 2.3) * (1 - tramo(s, 3, 3.6));
       if (alto5) cx -= tramo(s, 14.3, 15.6) * 0.9;
       const foco = mez(1.9, CAM.foco(s) + dz * (Math.abs(CAM.foco(s) - 2.1) < 0.5 ? 0 : 1), entrada),
         osc1 = tramo(s, 1.9, 2.6) * 0.8 * (1 - tramo(s, 3.3, 3.8));
